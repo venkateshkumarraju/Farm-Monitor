@@ -7,10 +7,14 @@ Farm Monitor is a browser-based GIS workspace that helps farmers inspect fields,
 - Upload a zipped shapefile (`.shp`, `.shx`, `.dbf`, and `.prj`) or GeoJSON boundary.
 - Draw a field polygon directly on the map and zoom to its boundary.
 - Use WGS 84 (`EPSG:4326`) field coordinates and satellite, topographic, or street base maps.
-- Search open Sentinel-2 L2A imagery through the Element84 Earth Search STAC API.
-- Automatically retrieve scenes and build an NDVI/NDMI season trend from the 10 newest available acquisitions.
+- Search open Sentinel-2 L2A imagery through the Element84 Earth Search STAC API (the default source).
+- Select Sentinel-1D calibrated, terrain-corrected SAR imagery through Microsoft Planetary Computer.
+- Visualize radar VV/VH backscatter, RVI, NDPI, and VH/VV ratio layers without requiring clear skies.
+- Automatically retrieve Sentinel-2 scenes and build an NDVI/NDMI season trend from the 10 newest available acquisitions.
 - Check for new imagery every 10 days while the app is open.
 - Visualize true-color imagery, NDVI, NDMI, NDWI, SAVI, BSI, NDRE, and EVI.
+- Load field-centred live temperature, wind, humidity, rainfall, soil-moisture estimates, ET₀, and air quality.
+- Inspect a 7-day rainfall forecast and weather advisories for spraying, irrigation, heat, heavy rain, and low temperature.
 - Upload georeferenced drone or Cartosat-2 GeoTIFF files, inspect band count/metadata, and adjust band mappings.
 - Save the field, monitoring date, and season history in browser `localStorage`.
 - Read plain-language recommendations and the research/implementation roadmap in the side panel.
@@ -21,7 +25,7 @@ Farm Monitor is a browser-based GIS workspace that helps farmers inspect fields,
 
 - Node.js **20.19.0 or newer** (Node.js 22 LTS recommended)
 - npm **10.0.0 or newer**
-- A modern browser with internet access for map tiles, STAC searches, and Sentinel-2 Cloud Optimized GeoTIFF reads
+- A modern browser with internet access for map tiles, STAC searches, Sentinel-2 and Sentinel-1D Cloud Optimized GeoTIFF reads, and weather/air-quality APIs
 
 There are no Python dependencies. `requirements.txt` records the runtime requirements, while exact JavaScript dependency versions are locked in `package-lock.json`.
 
@@ -68,7 +72,7 @@ The deployable static site is generated in `dist/`.
 
 ```sh
 npm run lint          # ESLint
-npm test              # Unit tests for geometry, updates, and band detection
+npm test              # Geometry, updates, bands, SAR, and weather tests
 npm run build         # TypeScript and Vite production build
 npm run check         # All three checks above
 npm audit --omit=dev  # Production dependency security audit
@@ -93,9 +97,9 @@ A GitHub Actions workflow in `.github/workflows/ci.yml` runs the same lint, test
 
 ```text
 src/
-  components/       Leaflet map and reusable UI controls
+  components/       Leaflet map, weather, and reusable UI controls
   hooks/            Monitoring-state persistence
-  lib/              STAC, geometry, indices, decisions, and drone imagery
+  lib/              Optical/SAR STAC, indices, weather, decisions, and drones
   types/            Shared TypeScript models
   App.tsx           Main GIS workspace
 scripts/setup.mjs   Clean-install and verification automation
@@ -106,6 +110,8 @@ tests/              Node unit tests (run through tsx)
 ## Data and service notes
 
 - **Sentinel-2:** Element84 Earth Search v1, `sentinel-2-l2a` collection, public AWS COGs.
+- **Sentinel-1D:** Microsoft Planetary Computer `sentinel-1-rtc` collection, filtered to the `sentinel-1d` platform. VV/VH COGs are calibrated, radiometrically terrain-corrected gamma-naught data. Short-lived anonymous SAS tokens authorize range reads. RVI is `4 × VH / (VV + VH)` on linear backscatter; VV/VH map layers use decibels.
+- **Weather:** Open-Meteo forecast API for current conditions, 7-day forecasts, modelled 0–1 cm soil moisture, and FAO evapotranspiration. Air quality uses CAMS through the Open-Meteo air-quality API. No API key is required; availability and non-commercial usage are subject to the providers' terms.
 - **Base maps:** Esri World Imagery, OpenStreetMap, and OpenTopoMap; their respective attribution is shown on the map.
 - **Fonts:** Manrope and Space Grotesk through Google Fonts.
 - **Storage:** Field state is local to the current browser. Clearing browser data removes it; there is no account sync or server database.
